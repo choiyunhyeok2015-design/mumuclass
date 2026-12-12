@@ -3,472 +3,517 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <meta name="theme-color" content="#111318">
-  <meta name="description" content="바이브코딩과 실제 코딩 프로젝트를 실행하고 소스를 내려받는 프로젝트 허브">
-  <title>코딩 프로젝트 허브</title>
+  <meta name="theme-color" content="#101114">
+  <meta name="description" content="웹 앱 미리보기와 코드 프로젝트를 한 화면에서 여는 코딩 작업 공간">
+  <title>Code Workspace</title>
   <style>
     :root {
       color-scheme: dark;
-      --bg: #111318;
-      --panel: #181a20;
-      --panel-raised: #20232b;
-      --line: #2b2e37;
-      --text: #e5e7ee;
-      --muted: #9da2af;
-      --accent: #a7b8ff;
-      --accent-strong: #7d94ff;
+      --bg: #101114;
+      --sidebar: #15161a;
+      --surface: #1b1c21;
+      --surface-2: #22242b;
+      --line: #30323a;
+      --text: #e7e8eb;
+      --muted: #9a9da7;
+      --dim: #6f737e;
+      --blue: #a6bbff;
       --green: #83d6b1;
-      --radius: 18px;
+      --amber: #e7c77b;
+      --radius: 12px;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
     }
 
     * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; min-height: 100vh; background: var(--bg); color: var(--text); font-size: 13px; }
+    button, input { font: inherit; }
+    button { color: inherit; }
+    a { color: var(--blue); }
 
-    body {
-      margin: 0;
-      min-height: 100vh;
-      background: var(--bg);
-      color: var(--text);
-      font: 15px/1.6 Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
-    }
+    .layout { display: grid; grid-template-columns: 258px minmax(0, 1fr); min-height: 100vh; }
+    .sidebar { display: flex; flex-direction: column; min-height: 100vh; padding: 18px 12px; border-right: 1px solid var(--line); background: var(--sidebar); }
+    .brand { display: flex; align-items: center; gap: 10px; padding: 5px 9px 20px; color: #f0f1f3; font-size: 13px; font-weight: 700; letter-spacing: .04em; }
+    .brand-mark { display: grid; width: 25px; height: 25px; place-items: center; border: 1px solid #49516a; border-radius: 7px; color: var(--blue); }
+    .workspace-name { margin: 0 8px 18px; padding: 9px 10px; border: 1px solid var(--line); border-radius: 8px; background: #1b1c20; color: var(--muted); font-size: 11px; }
+    .workspace-name strong { color: var(--text); font-weight: 500; }
+    .side-heading { display: flex; align-items: center; justify-content: space-between; margin: 8px 8px 8px; color: var(--dim); font-size: 10px; font-weight: 700; letter-spacing: .12em; }
+    .project-list { display: grid; gap: 3px; }
+    .project-button, .nav-button { display: flex; width: 100%; align-items: center; gap: 10px; padding: 9px 10px; border: 0; border-radius: 8px; background: transparent; color: var(--muted); text-align: left; cursor: pointer; }
+    .project-button:hover, .nav-button:hover { background: #22242a; color: var(--text); }
+    .project-button[aria-current="true"], .nav-button[aria-current="page"] { background: #292c35; color: #e8ebf5; }
+    .project-glyph { display: grid; width: 20px; height: 20px; flex: 0 0 20px; place-items: center; border: 1px solid #3a3d48; border-radius: 6px; color: var(--blue); font-size: 10px; }
+    .project-label { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+    .side-spacer { flex: 1; }
+    .connection { display: flex; align-items: center; gap: 8px; padding: 11px 9px 2px; color: var(--dim); font-size: 11px; }
+    .dot { width: 7px; height: 7px; border-radius: 50%; background: var(--green); }
 
-    button, input, select, textarea { font: inherit; }
-    a { color: inherit; }
+    main { display: flex; min-width: 0; min-height: 100vh; flex-direction: column; }
+    .topbar { display: flex; min-height: 54px; align-items: center; justify-content: space-between; gap: 14px; padding: 0 20px; border-bottom: 1px solid var(--line); background: #141519; }
+    .path { overflow: hidden; color: var(--muted); text-overflow: ellipsis; white-space: nowrap; }
+    .path span { color: var(--dim); }
+    .top-actions, .toolbar-actions { display: flex; align-items: center; gap: 8px; }
+    .button { display: inline-flex; min-height: 32px; align-items: center; justify-content: center; gap: 7px; padding: 6px 10px; border: 1px solid #3a3d46; border-radius: 8px; background: #202127; color: var(--text); text-decoration: none; cursor: pointer; }
+    .button:hover { border-color: #6879ae; background: #292d38; }
+    .button.primary { border-color: #46577f; background: #293650; color: #dce5ff; }
+    .button:disabled { opacity: .45; cursor: not-allowed; }
 
-    .shell {
-      display: grid;
-      grid-template-columns: 252px minmax(0, 1fr);
-      min-height: 100vh;
-    }
+    .workspace { display: flex; flex: 1; flex-direction: column; padding: 20px; }
+    .project-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 20px; margin-bottom: 16px; }
+    .project-title { min-width: 0; }
+    .project-title h1 { margin: 0 0 6px; font-size: 17px; font-weight: 600; letter-spacing: -.02em; }
+    .project-title p { margin: 0; color: var(--muted); font-size: 12px; }
+    .badge { display: inline-flex; align-items: center; gap: 6px; margin-top: 10px; padding: 4px 8px; border: 1px solid #343741; border-radius: 999px; color: var(--muted); font-size: 10px; }
+    .badge .dot { width: 6px; height: 6px; }
+    .badge.source .dot { background: var(--amber); }
 
-    aside {
-      position: sticky;
-      top: 0;
-      display: flex;
-      height: 100vh;
-      flex-direction: column;
-      gap: 30px;
-      padding: 26px 18px;
-      border-right: 1px solid var(--line);
-      background: #14161b;
-    }
-
-    .brand {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 0 8px;
-      font-size: 15px;
-      font-weight: 650;
-      letter-spacing: -.02em;
-    }
-
-    .brand-mark {
-      display: grid;
-      width: 34px;
-      height: 34px;
-      place-items: center;
-      border-radius: 12px;
-      background: linear-gradient(145deg, #7d94ff, #b6a4ff);
-      color: #14161b;
-      font-size: 16px;
-      font-weight: 800;
-    }
-
-    .nav-label {
-      margin: 0 10px 8px;
-      color: #777d8a;
-      font: 700 10px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-      letter-spacing: .12em;
-      text-transform: uppercase;
-    }
-
-    nav { display: grid; gap: 6px; }
-
-    nav a {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      padding: 10px 12px;
-      border-radius: 12px;
-      color: var(--muted);
-      text-decoration: none;
-      transition: background .16s ease, color .16s ease;
-    }
-
-    nav a:hover, nav a[aria-current="page"] {
-      background: #272a34;
-      color: var(--text);
-    }
-
-    .nav-icon {
-      display: grid;
-      width: 20px;
-      place-items: center;
-      color: var(--accent);
-      font-family: ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    .side-note {
-      margin-top: auto;
-      padding: 14px;
-      border: 1px solid var(--line);
-      border-radius: 14px;
-      color: var(--muted);
-      font-size: 12px;
-    }
-
-    .side-note strong { display: block; margin-bottom: 4px; color: var(--text); }
-
-    main { min-width: 0; padding: 32px clamp(20px, 5vw, 72px) 72px; }
-
-    .topbar {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      gap: 16px;
-      margin-bottom: clamp(42px, 7vw, 86px);
-      color: var(--muted);
-      font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    .status { display: inline-flex; align-items: center; gap: 8px; }
-    .status-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--green); box-shadow: 0 0 12px #83d6b155; }
-
-    .hero { max-width: 850px; margin-bottom: 46px; }
-    .eyebrow {
-      display: inline-flex;
-      align-items: center;
-      gap: 8px;
-      margin-bottom: 16px;
-      color: var(--accent);
-      font: 12px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .eyebrow::before { content: "✦"; }
-
-    h1 {
-      max-width: 720px;
-      margin: 0;
-      font-size: clamp(38px, 6vw, 66px);
-      font-weight: 560;
-      letter-spacing: -.055em;
-      line-height: 1.08;
-    }
-
-    .hero p { max-width: 620px; margin: 20px 0 0; color: var(--muted); font-size: 16px; }
-
-    .command {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      width: min(100%, 720px);
-      margin-top: 30px;
-      padding: 13px 15px;
-      border: 1px solid #3b4050;
-      border-radius: 16px;
-      background: #1b1e26;
-      box-shadow: 0 10px 40px #0002;
-      color: var(--muted);
-      font: 13px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-
-    .command span:first-child { color: var(--accent); }
-    .command a { margin-left: auto; color: var(--accent); text-decoration: none; white-space: nowrap; }
-
-    .section-heading {
-      display: flex;
-      align-items: end;
-      justify-content: space-between;
-      gap: 16px;
-      margin: 0 0 18px;
-    }
-
-    h2 { margin: 0; font-size: 21px; font-weight: 560; letter-spacing: -.03em; }
-    .section-heading p { margin: 4px 0 0; color: var(--muted); font-size: 13px; }
-
-    .filters { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 20px; }
-    .filter {
-      padding: 7px 12px;
-      border: 1px solid var(--line);
-      border-radius: 999px;
-      background: transparent;
-      color: var(--muted);
-      cursor: pointer;
-    }
-    .filter:hover, .filter[aria-pressed="true"] { border-color: #6976b4; background: #252a3b; color: #dce2ff; }
-
-    .project-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; }
-    .project {
-      display: flex;
-      min-height: 220px;
-      flex-direction: column;
-      padding: 20px;
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--panel);
-      transition: transform .18s ease, border-color .18s ease, background .18s ease;
-    }
-    .project:hover { transform: translateY(-2px); border-color: #454b5c; background: #1b1e25; }
-    .project[hidden] { display: none; }
-    .project-top { display: flex; align-items: center; justify-content: space-between; gap: 12px; }
-    .project-symbol {
-      display: grid;
-      width: 40px;
-      height: 40px;
-      place-items: center;
-      border-radius: 13px;
-      background: #292e40;
-      color: var(--accent);
-      font: 700 16px/1 ui-monospace, SFMono-Regular, Menlo, monospace;
-    }
-    .tag { color: #b6bbca; font: 11px/1.4 ui-monospace, SFMono-Regular, Menlo, monospace; }
-    .project h3 { margin: 18px 0 7px; font-size: 17px; font-weight: 580; letter-spacing: -.02em; }
-    .project p { margin: 0; color: var(--muted); font-size: 13px; }
-    .project-actions { display: flex; flex-wrap: wrap; gap: 9px; margin-top: auto; padding-top: 22px; }
-    .button {
-      display: inline-flex;
-      align-items: center;
-      justify-content: center;
-      min-height: 35px;
-      padding: 7px 11px;
-      border: 1px solid #3a3e49;
-      border-radius: 10px;
-      background: #22252d;
-      color: var(--text);
-      font-size: 12px;
-      text-decoration: none;
-    }
-    .button:hover { border-color: #7887d2; background: #292e40; }
-    .button.primary { border-color: transparent; background: #c1ccff; color: #151721; font-weight: 650; }
-    .button.primary:hover { background: #d4dcff; }
-
-    .block { margin-top: 62px; scroll-margin-top: 24px; }
-    .api-card, .survey-card {
-      margin-top: 18px;
-      padding: clamp(18px, 3vw, 28px);
-      border: 1px solid var(--line);
-      border-radius: var(--radius);
-      background: var(--panel);
-    }
-    .api-grid { display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
-    .api-item { padding: 16px; border-radius: 13px; background: var(--panel-raised); }
-    .api-item code, .code-line {
-      color: #c1ccff;
-      font: 12px/1.6 ui-monospace, SFMono-Regular, Menlo, monospace;
-      overflow-wrap: anywhere;
-    }
-    .api-item p { margin: 8px 0 0; color: var(--muted); font-size: 13px; }
-    .code-line { margin: 16px 0 0; padding: 13px 15px; border: 1px solid var(--line); border-radius: 12px; background: #121419; }
-    .notice { margin: 14px 0 0; color: var(--muted); font-size: 12px; }
-
-    .survey-grid { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 16px; }
-    .field { display: grid; gap: 7px; }
+    .tabs { display: flex; gap: 4px; padding: 5px 7px 0; border: 1px solid var(--line); border-bottom: 0; border-radius: 10px 10px 0 0; background: #17181d; }
+    .tab { padding: 8px 12px; border: 0; border-bottom: 2px solid transparent; background: transparent; color: var(--muted); cursor: pointer; }
+    .tab:hover { color: var(--text); }
+    .tab[aria-selected="true"] { border-bottom-color: var(--blue); color: var(--text); }
+    .view { display: none; min-height: 430px; flex: 1; border: 1px solid var(--line); border-radius: 0 0 10px 10px; background: var(--surface); }
+    .view.active { display: flex; flex-direction: column; }
+    .view-toolbar { display: flex; min-height: 40px; align-items: center; justify-content: space-between; gap: 10px; padding: 6px 10px; border-bottom: 1px solid var(--line); color: var(--muted); font-size: 11px; }
+    .url-bar { overflow: hidden; flex: 1; padding: 5px 9px; border: 1px solid #30323a; border-radius: 6px; background: #131419; text-overflow: ellipsis; white-space: nowrap; }
+    .preview-wrap { position: relative; display: flex; min-height: 390px; flex: 1; overflow: hidden; border-radius: 0 0 9px 9px; background: #fff; }
+    iframe { width: 100%; min-height: 390px; flex: 1; border: 0; background: white; }
+    .preview-empty { display: grid; width: 100%; min-height: 390px; place-content: center; justify-items: center; padding: 28px; background: #16171c; color: var(--muted); text-align: center; }
+    .preview-empty[hidden] { display: none; }
+    .preview-empty h2 { margin: 0 0 10px; color: var(--text); font-size: 15px; font-weight: 550; }
+    .preview-empty p { max-width: 530px; margin: 0 0 18px; line-height: 1.8; }
+    .readme-content { min-height: 390px; margin: 0; padding: 20px; overflow: auto; color: #c9cbd2; font: 12px/1.8 ui-monospace, SFMono-Regular, Menlo, monospace; white-space: pre-wrap; overflow-wrap: anywhere; }
+    .guide-view, .survey-view { padding: clamp(18px, 4vw, 32px); color: var(--muted); line-height: 1.8; }
+    .guide-view h2, .survey-view h2 { margin: 0 0 7px; color: var(--text); font-size: 17px; font-weight: 550; }
+    .guide-view h3 { margin: 22px 0 8px; color: var(--text); font-size: 13px; }
+    .code { margin: 10px 0; padding: 12px 14px; overflow: auto; border: 1px solid var(--line); border-radius: 8px; background: #121318; color: #c6d1ff; font-size: 12px; }
+    .survey-grid { display: grid; max-width: 680px; grid-template-columns: 1fr 1fr; gap: 14px; margin-top: 20px; }
+    .field { display: grid; gap: 6px; }
     .field.full { grid-column: 1 / -1; }
-    label { color: #c4c8d3; font-size: 13px; }
-    input, select, textarea {
-      width: 100%;
-      min-height: 42px;
-      padding: 10px 12px;
-      border: 1px solid #363a45;
-      border-radius: 10px;
-      outline: none;
-      background: #121419;
-      color: var(--text);
-    }
-    input:focus, select:focus, textarea:focus { border-color: #8293e8; box-shadow: 0 0 0 3px #8293e822; }
-    textarea { min-height: 105px; resize: vertical; }
-    .survey-actions { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; margin-top: 18px; }
-    .survey-actions button { cursor: pointer; }
-    .form-status { min-height: 22px; margin: 12px 0 0; color: var(--green); font-size: 13px; }
-    .privacy { margin: 12px 0 0; color: var(--muted); font-size: 12px; }
-    footer { display: flex; justify-content: space-between; gap: 14px; margin-top: 64px; padding-top: 20px; border-top: 1px solid var(--line); color: #737986; font: 11px/1.5 ui-monospace, SFMono-Regular, Menlo, monospace; }
-    footer a { color: #aeb8ef; text-decoration: none; }
+    .field label { color: #c5c7d0; }
+    .field select, .field textarea { width: 100%; padding: 10px 11px; border: 1px solid #383b45; border-radius: 7px; outline: none; background: #121318; color: var(--text); }
+    .field textarea { min-height: 90px; resize: vertical; }
+    .survey-actions { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 14px; }
+    .survey-status { min-height: 20px; margin: 8px 0 0; color: var(--green); }
 
-    @media (max-width: 760px) {
-      .shell { display: block; }
-      aside { position: static; width: auto; height: auto; gap: 14px; padding: 14px 16px; border-right: 0; border-bottom: 1px solid var(--line); }
-      .brand { padding: 0; }
-      .nav-label, .side-note { display: none; }
-      nav { display: flex; overflow-x: auto; gap: 4px; }
-      nav a { flex: 0 0 auto; padding: 8px 10px; font-size: 13px; }
-      main { padding: 23px 16px 48px; }
-      .topbar { margin-bottom: 45px; }
-      .project-grid, .api-grid { grid-template-columns: 1fr; }
+    .terminal { display: flex; height: 202px; flex-direction: column; margin-top: 14px; overflow: hidden; border: 1px solid var(--line); border-radius: 10px; background: #121318; }
+    .terminal-head { display: flex; min-height: 35px; align-items: center; justify-content: space-between; padding: 0 11px; border-bottom: 1px solid #282a31; color: var(--muted); font-size: 10px; letter-spacing: .1em; }
+    .terminal-head button { padding: 3px 6px; border: 0; background: transparent; color: var(--dim); cursor: pointer; }
+    .terminal-log { flex: 1; padding: 10px 12px; overflow: auto; color: #aeb2bd; font-size: 11px; line-height: 1.7; white-space: pre-wrap; }
+    .terminal-log .prompt { color: var(--green); }
+    .terminal-log .info { color: var(--blue); }
+    .terminal-log .error { color: #f29a9a; }
+    .terminal-form { display: flex; align-items: center; gap: 9px; padding: 8px 12px; border-top: 1px solid #282a31; }
+    .terminal-form label { color: var(--green); }
+    .terminal-form input { width: 100%; border: 0; outline: 0; background: transparent; color: var(--text); }
+    .terminal-form input::placeholder { color: #666b76; }
+    .hint { padding: 0 12px 8px; color: #676b76; font-size: 10px; }
+
+    @media (max-width: 820px) {
+      .layout { grid-template-columns: 205px minmax(0, 1fr); }
+      .workspace { padding: 14px; }
+      .topbar { padding: 0 14px; }
     }
-    @media (max-width: 480px) {
-      .command { align-items: flex-start; flex-wrap: wrap; }
-      .command a { margin-left: 29px; }
+    @media (max-width: 640px) {
+      .layout { display: block; }
+      .sidebar { min-height: 0; padding: 10px; border-right: 0; border-bottom: 1px solid var(--line); }
+      .brand { padding: 3px 8px 10px; }
+      .workspace-name, .side-spacer, .connection, .side-heading { display: none; }
+      .project-list { display: flex; gap: 4px; overflow-x: auto; padding-bottom: 3px; }
+      .project-button { width: auto; flex: 0 0 auto; padding: 7px 9px; }
+      .project-label { max-width: 120px; }
+      .nav-button { display: inline-flex; width: auto; }
+      main { min-height: calc(100vh - 120px); }
+      .topbar { min-height: 46px; }
+      .project-header { flex-direction: column; }
+      .view { min-height: 350px; }
+      .preview-wrap, iframe, .preview-empty, .readme-content { min-height: 310px; }
       .survey-grid { grid-template-columns: 1fr; }
       .field.full { grid-column: auto; }
-      footer { flex-direction: column; }
-    }
-    @media (prefers-reduced-motion: reduce) {
-      *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; }
+      .terminal { height: 180px; }
     }
   </style>
 </head>
 <body>
-  <div class="shell">
-    <aside aria-label="주요 메뉴">
-      <div class="brand"><span class="brand-mark" aria-hidden="true">✦</span><span>코딩 프로젝트 허브</span></div>
-      <div>
-        <p class="nav-label">Workspace</p>
-        <nav>
-          <a href="#projects" aria-current="page"><span class="nav-icon">&gt;_</span> 프로젝트</a>
-          <a href="#api"><span class="nav-icon">{ }</span> API 가이드</a>
-          <a href="#survey"><span class="nav-icon">?</span> 설문</a>
-        </nav>
-      </div>
-      <div class="side-note"><strong>정적 사이트 모드</strong>웹 앱은 바로 열고, 소스 프로젝트는 저장소 ZIP으로 내려받을 수 있어요.</div>
+  <div class="layout">
+    <aside class="sidebar">
+      <div class="brand"><span class="brand-mark">&gt;_</span><span>CODE WORKSPACE</span></div>
+      <div class="workspace-name"><strong>workspace</strong> / projects</div>
+      <div class="side-heading">PROJECTS <span id="project-count">06</span></div>
+      <nav class="project-list" id="project-list" aria-label="프로젝트 목록"></nav>
+      <div class="side-spacer"></div>
+      <button class="nav-button" type="button" data-open-view="api"><span class="project-glyph">{ }</span> API 가이드</button>
+      <button class="nav-button" type="button" data-open-view="survey"><span class="project-glyph">?</span> 바이브코딩 설문</button>
+      <div class="connection"><span class="dot"></span> workspace ready</div>
     </aside>
 
     <main>
-      <div class="topbar">
-        <span>WORKSPACE / PROJECTS</span>
-        <span class="status"><span class="status-dot" aria-hidden="true"></span> GitHub Pages</span>
-      </div>
-
-      <header class="hero">
-        <span class="eyebrow">바이브코딩 · 직접 코딩 · 오픈 프로젝트</span>
-        <h1>무엇을 만들어볼까요?</h1>
-        <p>작은 웹 앱부터 게임 프로젝트까지 한곳에서 둘러보세요. 실행 가능한 앱을 열거나 원본 소스를 내려받아 직접 이어서 만들 수 있습니다.</p>
-        <div class="command"><span aria-hidden="true">›</span><span>프로젝트를 탐색하고 소스를 내려받기</span><a href="#projects">시작하기 <span aria-hidden="true">→</span></a></div>
+      <header class="topbar">
+        <div class="path"><span>~/workspace</span> / <strong id="path-project">study</strong></div>
+        <div class="top-actions">
+          <button class="button" id="reload-preview" type="button">↻ 새로고침</button>
+          <a class="button primary" id="open-external" href="#" target="_blank" rel="noopener noreferrer">외부에서 열기 ↗</a>
+        </div>
       </header>
 
-      <section id="projects" class="block" aria-labelledby="projects-title">
-        <div class="section-heading">
-          <div><h2 id="projects-title">프로젝트</h2><p>실행과 소스 다운로드를 한 곳에서</p></div>
-          <span class="tag">6 REPOSITORIES</span>
-        </div>
-        <div class="filters" role="group" aria-label="프로젝트 종류 필터">
-          <button class="filter" type="button" aria-pressed="true" data-filter="all">전체</button>
-          <button class="filter" type="button" aria-pressed="false" data-filter="web">웹 앱</button>
-          <button class="filter" type="button" aria-pressed="false" data-filter="code">코드 프로젝트</button>
-          <button class="filter" type="button" aria-pressed="false" data-filter="game">게임·학습</button>
-        </div>
-        <div class="project-grid">
-          <article class="project" data-category="web game">
-            <div class="project-top"><span class="project-symbol" aria-hidden="true">Q</span><span class="tag">WEB APP · LEARNING</span></div>
-            <h3>초등 공부 모험대</h3>
-            <p>초등 1~6학년을 위한 게임형 퀴즈 웹 앱입니다.</p>
-            <div class="project-actions">
-              <a class="button primary" href="https://choiyunhyeok2015-design.github.io/choimisakstudy/" target="_blank" rel="noopener noreferrer">앱 열기 ↗</a>
-              <a class="button" href="https://github.com/choiyunhyeok2015-design/choimisakstudy/archive/refs/heads/main.zip">소스 ZIP ↓</a>
-            </div>
-          </article>
-          <article class="project" data-category="web code">
-            <div class="project-top"><span class="project-symbol" aria-hidden="true">AI</span><span class="tag">VIBE CODING · AI</span></div>
-            <h3>Homerun81 바이브코딩 작업실</h3>
-            <p>로그인 없이 사용하는 AI 웹 작업실입니다. 채팅은 현재 브라우저 메모리에서만 유지됩니다.</p>
-            <div class="project-actions">
-              <a class="button primary" href="https://choiyunhyeok2015-design.github.io/homerun81.vivecoding/" target="_blank" rel="noopener noreferrer">앱 열기 ↗</a>
-              <a class="button" href="https://github.com/choiyunhyeok2015-design/homerun81.vivecoding/archive/refs/heads/main.zip">소스 ZIP ↓</a>
-            </div>
-          </article>
-          <article class="project" data-category="code">
-            <div class="project-top"><span class="project-symbol" aria-hidden="true">&lt;/&gt;</span><span class="tag">APP BUILDER · SOURCE</span></div>
-            <h3>Homerun81 앱 빌더</h3>
-            <p>단일 HTML과 자체 규칙을 사용하는 앱 빌더 프로젝트입니다. 저장소에서 실행 파일과 최신 안내를 확인하세요.</p>
-            <div class="project-actions">
-              <a class="button primary" href="https://github.com/choiyunhyeok2015-design/homerun81">저장소 열기 ↗</a>
-              <a class="button" href="https://github.com/choiyunhyeok2015-design/homerun81/archive/refs/heads/main.zip">소스 ZIP ↓</a>
-            </div>
-          </article>
-          <article class="project" data-category="code game">
-            <div class="project-top"><span class="project-symbol" aria-hidden="true">↗</span><span class="tag">SIMULATION · SOURCE</span></div>
-            <h3>로켓 발사 시뮬레이터</h3>
-            <p>세로·가로 화면을 지원하는 모바일 친화적 로켓 조립 및 발사 시뮬레이터 프로젝트입니다.</p>
-            <div class="project-actions">
-              <a class="button primary" href="https://github.com/choiyunhyeok2015-design/rocket-launch-simulator">저장소 열기 ↗</a>
-              <a class="button" href="https://github.com/choiyunhyeok2015-design/rocket-launch-simulator/archive/refs/heads/main.zip">소스 ZIP ↓</a>
-            </div>
-          </article>
-          <article class="project" data-category="code game">
-            <div class="project-top"><span class="project-symbol" aria-hidden="true">3D</span><span class="tag">UNITY · GAME SOURCE</span></div>
-            <h3>멀티플레이 FPS</h3>
-            <p>Unity 2022.3.55f1 기반 게임 프로젝트입니다. 브라우저에서 실행하려면 Unity WebGL 빌드가 별도로 필요합니다.</p>
-            <div class="project-actions">
-              <a class="button primary" href="https://github.com/choiyunhyeok2015-design/Multiplayer-FPS">저장소 열기 ↗</a>
-              <a class="button" href="https://github.com/choiyunhyeok2015-design/Multiplayer-FPS/archive/refs/heads/master.zip">소스 ZIP ↓</a>
-            </div>
-          </article>
-          <article class="project" data-category="code game">
-            <div class="project-top"><span class="project-symbol" aria-hidden="true">R</span><span class="tag">ROBLOX · SOURCE</span></div>
-            <h3>Roblox 게임 제작 소스</h3>
-            <p>게임 제작 학습 자료의 장별 소스 코드입니다. Roblox Studio에서 내려받은 자료를 열어 사용하세요.</p>
-            <div class="project-actions">
-              <a class="button primary" href="https://github.com/choiyunhyeok2015-design/Roblox_Game_Maker">저장소 열기 ↗</a>
-              <a class="button" href="https://github.com/choiyunhyeok2015-design/Roblox_Game_Maker/archive/refs/heads/master.zip">소스 ZIP ↓</a>
-            </div>
-          </article>
-        </div>
-      </section>
-
-      <section id="api" class="block" aria-labelledby="api-title">
-        <div class="section-heading"><div><h2 id="api-title">API 가이드</h2><p>정적 프런트엔드와 별도 백엔드의 연결 정보</p></div><span class="tag">REFERENCE</span></div>
-        <div class="api-card">
-          <div class="api-grid">
-            <div class="api-item"><code>POST /api/chat</code><p>바이브코딩 작업실 채팅 엔드포인트입니다. 요청은 Cloudflare Worker에서 처리합니다.</p></div>
-            <div class="api-item"><code>VITE_API_BASE_URL</code><p>다른 도메인에서 프런트엔드를 배포할 때 Worker의 origin을 지정하는 빌드 변수입니다.</p></div>
+      <section class="workspace">
+        <div class="project-header">
+          <div class="project-title">
+            <h1 id="project-title">프로젝트 미리보기</h1>
+            <p id="project-description">프로젝트를 선택하세요.</p>
+            <span class="badge" id="project-status"><span class="dot"></span><span id="status-label">READY</span></span>
           </div>
-          <div class="code-line">Browser → POST {WORKER_ORIGIN}/api/chat → Cloudflare Worker → Workers AI</div>
-          <p class="notice">Worker에서 프런트엔드 origin에 대한 CORS를 허용하세요. API 키와 비밀값은 브라우저 코드가 아닌 Worker 환경에 보관해야 합니다. 요청·응답 스키마는 작업실 저장소의 <a href="https://github.com/choiyunhyeok2015-design/homerun81.vivecoding/blob/main/worker/index.ts" target="_blank" rel="noopener noreferrer">worker/index.ts</a>를 기준으로 확인할 수 있습니다. GitHub Pages 자체는 정적 파일만 제공하며 이 API를 대신 실행하지 않습니다.</p>
+          <div class="toolbar-actions">
+            <a class="button" id="repo-link" href="#" target="_blank" rel="noopener noreferrer">저장소 ↗</a>
+            <a class="button" id="download-link" href="#">ZIP 다운로드 ↓</a>
+          </div>
         </div>
-      </section>
 
-      <section id="survey" class="block" aria-labelledby="survey-title">
-        <div class="section-heading"><div><h2 id="survey-title">바이브코딩 설문</h2><p>관심 기능과 사용 경험을 알려주세요.</p></div><span class="tag">LOCAL FORM</span></div>
-        <div class="survey-card">
-          <form id="survey-form">
-            <div class="survey-grid">
-              <div class="field"><label for="experience">바이브코딩 경험</label><select id="experience" name="experience" required><option value="">선택하세요</option><option>처음이에요</option><option>가끔 사용해요</option><option>자주 만들어요</option></select></div>
-              <div class="field"><label for="interest">가장 관심 있는 분야</label><select id="interest" name="interest" required><option value="">선택하세요</option><option>웹 앱</option><option>게임</option><option>학습 도구</option><option>AI 코딩 도구</option><option>기타</option></select></div>
-              <div class="field full"><label for="wish">추가되면 좋을 기능</label><textarea id="wish" name="wish" maxlength="1000" placeholder="예: 만든 앱을 바로 공유하고 싶어요."></textarea></div>
+        <div class="tabs" role="tablist" aria-label="프로젝트 뷰">
+          <button class="tab" type="button" role="tab" data-view="preview" aria-selected="true">Preview</button>
+          <button class="tab" type="button" role="tab" data-view="readme" aria-selected="false">README.md</button>
+          <button class="tab" type="button" role="tab" data-view="api" aria-selected="false">API</button>
+          <button class="tab" type="button" role="tab" data-view="survey" aria-selected="false">Survey</button>
+        </div>
+
+        <section class="view active" id="view-preview" role="tabpanel">
+          <div class="view-toolbar"><span class="url-bar" id="preview-url">preview://study</span><span id="preview-state">READY</span></div>
+          <div class="preview-wrap">
+            <iframe id="preview-frame" title="프로젝트 미리보기" loading="lazy" referrerpolicy="no-referrer" sandbox="allow-scripts allow-same-origin allow-forms allow-popups allow-downloads"></iframe>
+            <div class="preview-empty" id="preview-empty" hidden>
+              <div>
+                <h2>브라우저 미리보기 없음</h2>
+                <p id="preview-message"></p>
+                <a class="button primary" id="preview-repo-button" href="#" target="_blank" rel="noopener noreferrer">프로젝트 소스 열기 ↗</a>
+              </div>
             </div>
-            <div class="survey-actions">
-              <button class="button primary" type="submit">응답 저장</button>
-              <button class="button" id="export-responses" type="button">응답 JSON 내려받기</button>
-              <button class="button" id="clear-responses" type="button">이 브라우저 응답 삭제</button>
-            </div>
-            <p id="form-status" class="form-status" role="status" aria-live="polite"></p>
-            <p class="privacy">응답은 현재 브라우저에만 저장되며 서버로 전송되지 않습니다. 다른 기기와 공유하거나 운영자에게 보내려면 별도 백엔드/API 연결이 필요합니다.</p>
+          </div>
+        </section>
+
+        <section class="view" id="view-readme" role="tabpanel" hidden>
+          <div class="view-toolbar"><span>README.md</span><span id="readme-state">SOURCE VIEW</span></div>
+          <pre class="readme-content" id="readme-content">프로젝트를 선택하세요.</pre>
+        </section>
+
+        <section class="view" id="view-api" role="tabpanel" hidden>
+          <div class="view-toolbar"><span>API_REFERENCE.md</span><span>STATIC FRONTEND + WORKER</span></div>
+          <div class="guide-view">
+            <h2>바이브코딩 작업실 API</h2>
+            <p>정적 프런트엔드와 Cloudflare Worker 백엔드는 별도로 배포됩니다. GitHub Pages는 API 요청을 처리하지 않습니다.</p>
+            <h3>채팅 엔드포인트</h3>
+            <div class="code">POST {WORKER_ORIGIN}/api/chat<br>Content-Type: application/json</div>
+            <p>브라우저는 작업실의 <code>worker/index.ts</code>에서 정의한 요청 형식으로 메시지를 보냅니다. 정확한 body와 response schema는 아래 소스에서 확인하세요.</p>
+            <div class="code">VITE_API_BASE_URL=https://your-worker.example.workers.dev<br>Browser → Worker /api/chat → Workers AI</div>
+            <p>Worker에서 프런트엔드 origin의 CORS를 허용하고, API 키와 비밀값은 서버 측 Worker 환경에만 저장하세요.</p>
+            <a class="button" href="https://github.com/choiyunhyeok2015-design/homerun81.vivecoding/blob/main/worker/index.ts" target="_blank" rel="noopener noreferrer">API 구현 열기 ↗</a>
+          </div>
+        </section>
+
+        <section class="view" id="view-survey" role="tabpanel" hidden>
+          <div class="view-toolbar"><span>VIBE_CODING_SURVEY</span><span>LOCAL ONLY</span></div>
+          <div class="survey-view">
+            <h2>바이브코딩 설문</h2>
+            <p>응답은 이 브라우저에만 저장되며 서버로 전송되지 않습니다. JSON 파일로 내려받아 공유할 수 있습니다.</p>
+            <form id="survey-form">
+              <div class="survey-grid">
+                <div class="field"><label for="experience">바이브코딩 경험</label><select id="experience" name="experience" required><option value="">선택하세요</option><option>처음이에요</option><option>가끔 사용해요</option><option>자주 만들어요</option></select></div>
+                <div class="field"><label for="interest">관심 분야</label><select id="interest" name="interest" required><option value="">선택하세요</option><option>웹 앱</option><option>게임</option><option>학습 도구</option><option>AI 코딩 도구</option><option>기타</option></select></div>
+                <div class="field full"><label for="wish">추가되면 좋을 기능</label><textarea id="wish" name="wish" maxlength="1000" placeholder="원하는 기능을 적어주세요."></textarea></div>
+              </div>
+              <div class="survey-actions">
+                <button class="button primary" type="submit">응답 저장</button>
+                <button class="button" id="export-responses" type="button">JSON 내려받기</button>
+                <button class="button" id="clear-responses" type="button">응답 삭제</button>
+              </div>
+              <p class="survey-status" id="survey-status" role="status" aria-live="polite"></p>
+            </form>
+          </div>
+        </section>
+
+        <section class="terminal" aria-label="명령줄">
+          <div class="terminal-head"><span>TERMINAL</span><button id="clear-terminal" type="button">CLEAR</button></div>
+          <div class="terminal-log" id="terminal-log" aria-live="polite"><div><span class="info">Code Workspace</span> — help를 입력해 명령어를 확인하세요.</div></div>
+          <form class="terminal-form" id="command-form">
+            <label for="command-input">❯</label>
+            <input id="command-input" type="text" autocomplete="off" spellcheck="false" placeholder="help | list | open study | preview | readme | source | download">
           </form>
-        </div>
+          <div class="hint">명령어: help · list · open &lt;id&gt; · preview · readme · api · survey · source · download</div>
+        </section>
       </section>
-
-      <footer>
-        <span>STATIC SITE · GITHUB PAGES</span>
-        <a href="https://github.com/choiyunhyeok2015-design" target="_blank" rel="noopener noreferrer">프로젝트 저장소 모음 ↗</a>
-      </footer>
     </main>
   </div>
-  <script>
-    const filterButtons = document.querySelectorAll(".filter");
-    const projectCards = document.querySelectorAll(".project");
-    const responseKey = "coding-project-survey-responses-v1";
-    const status = document.getElementById("form-status");
 
-    filterButtons.forEach((button) => {
-      button.addEventListener("click", () => {
-        const selected = button.dataset.filter;
-        filterButtons.forEach((item) => item.setAttribute("aria-pressed", String(item === button)));
-        projectCards.forEach((card) => {
-          card.hidden = selected !== "all" && !card.dataset.category.split(" ").includes(selected);
+  <script>
+    const projects = [
+      {
+        id: "study",
+        glyph: "Q",
+        name: "초등 공부 모험대",
+        category: "WEB APP · LEARNING",
+        description: "초등 1~6학년을 위한 게임형 퀴즈 웹 앱입니다.",
+        repo: "choimisakstudy",
+        branch: "main",
+        preview: "https://choiyunhyeok2015-design.github.io/choimisakstudy/",
+        summary: "초등 1~6학년을 위한 게임형 퀴즈 웹 앱입니다. 정적 웹 호스팅에서 실행할 수 있습니다."
+      },
+      {
+        id: "vibe",
+        glyph: "AI",
+        name: "Homerun81 바이브코딩 작업실",
+        category: "VIBE CODING · AI",
+        description: "로그인 없이 사용하는 AI 웹 작업실입니다.",
+        repo: "homerun81.vivecoding",
+        branch: "main",
+        preview: "https://choiyunhyeok2015-design.github.io/homerun81.vivecoding/",
+        summary: "Vite 기반 정적 프런트엔드입니다. AI 채팅 API는 별도 Cloudflare Worker가 필요하며 대화는 현재 브라우저 메모리에서만 유지됩니다."
+      },
+      {
+        id: "builder",
+        glyph: "</>",
+        name: "Homerun81 앱 빌더",
+        category: "APP BUILDER · SOURCE",
+        description: "단일 HTML과 자체 규칙 기반 웹 앱 빌더 프로젝트입니다.",
+        repo: "homerun81",
+        branch: "main",
+        summary: "현재 저장소에는 README와 라이선스만 확인되어 브라우저 실행본이 없습니다. 저장소에서 프로젝트 상태와 추가 실행 정보를 확인하세요."
+      },
+      {
+        id: "rocket",
+        glyph: "↗",
+        name: "로켓 발사 시뮬레이터",
+        category: "SIMULATION · SOURCE",
+        description: "세로·가로 화면을 지원하는 모바일 로켓 조립 및 발사 시뮬레이터 프로젝트입니다.",
+        repo: "rocket-launch-simulator",
+        branch: "main",
+        summary: "저장소 설명은 모바일 로켓 시뮬레이터를 가리키지만 현재 기본 브랜치에는 README와 라이선스만 확인되어 실행 가능한 웹 빌드가 없습니다."
+      },
+      {
+        id: "fps",
+        glyph: "3D",
+        name: "멀티플레이 FPS",
+        category: "UNITY · GAME SOURCE",
+        description: "Unity 2022.3.55f1 기반 멀티플레이 게임 프로젝트입니다.",
+        repo: "Multiplayer-FPS",
+        branch: "master",
+        summary: "Unity 프로젝트 소스입니다. 브라우저에서 실행하려면 Unity WebGL 빌드가 별도로 필요하며, 원본은 Unity 2022.3.55f1에서 사용하세요."
+      },
+      {
+        id: "roblox",
+        glyph: "R",
+        name: "Roblox 게임 제작 소스",
+        category: "ROBLOX · SOURCE",
+        description: "게임 제작 학습 자료의 장별 소스 코드입니다.",
+        repo: "Roblox_Game_Maker",
+        branch: "master",
+        summary: "책의 장별 소스 파일입니다. 웹 앱이 아니며 Roblox Studio에서 다운로드한 파일을 사용하세요."
+      }
+    ];
+
+    const owner = "choiyunhyeok2015-design";
+    const projectList = document.getElementById("project-list");
+    const title = document.getElementById("project-title");
+    const description = document.getElementById("project-description");
+    const pathProject = document.getElementById("path-project");
+    const previewFrame = document.getElementById("preview-frame");
+    const previewEmpty = document.getElementById("preview-empty");
+    const previewMessage = document.getElementById("preview-message");
+    const previewUrl = document.getElementById("preview-url");
+    const previewState = document.getElementById("preview-state");
+    const statusBadge = document.getElementById("project-status");
+    const statusLabel = document.getElementById("status-label");
+    const readmeContent = document.getElementById("readme-content");
+    const readmeState = document.getElementById("readme-state");
+    const terminalLog = document.getElementById("terminal-log");
+    const readmeCache = new Map();
+    let activeProject = projects[0];
+    let activeView = "preview";
+
+    function repoUrl(project) {
+      return `https://github.com/${owner}/${project.repo}`;
+    }
+
+    function zipUrl(project) {
+      return `${repoUrl(project)}/archive/refs/heads/${project.branch}.zip`;
+    }
+
+    function addLog(message, type = "") {
+      const line = document.createElement("div");
+      if (type) line.className = type;
+      line.textContent = message;
+      terminalLog.append(line);
+      terminalLog.scrollTop = terminalLog.scrollHeight;
+    }
+
+    function setView(view) {
+      activeView = view;
+      document.querySelectorAll(".tab").forEach((tab) => {
+        tab.setAttribute("aria-selected", String(tab.dataset.view === view));
+      });
+      document.querySelectorAll(".view").forEach((panel) => {
+        const selected = panel.id === `view-${view}`;
+        panel.classList.toggle("active", selected);
+        panel.hidden = !selected;
+      });
+      if (view === "readme") loadReadme(activeProject);
+    }
+
+    async function loadReadme(project) {
+      readmeState.textContent = "LOADING";
+      if (readmeCache.has(project.id)) {
+        readmeContent.textContent = readmeCache.get(project.id);
+        readmeState.textContent = "CACHED";
+        return;
+      }
+      try {
+        const response = await fetch(`https://api.github.com/repos/${owner}/${project.repo}/readme`, {
+          headers: { Accept: "application/vnd.github+json" }
         });
+        if (!response.ok) throw new Error(`GitHub API ${response.status}`);
+        const data = await response.json();
+        const bytes = Uint8Array.from(atob(data.content.replace(/\s/g, "")), (character) => character.charCodeAt(0));
+        const content = new TextDecoder().decode(bytes);
+        readmeCache.set(project.id, content);
+        readmeContent.textContent = content;
+        readmeState.textContent = "LOADED";
+      } catch (error) {
+        readmeContent.textContent = `${project.name}\n\n${project.summary}\n\n저장소: ${repoUrl(project)}\nREADME를 불러오지 못했습니다: ${error.message}`;
+        readmeState.textContent = "OFFLINE FALLBACK";
+      }
+    }
+
+    function selectProject(project, log = true) {
+      activeProject = project;
+      document.querySelectorAll(".project-button").forEach((button) => {
+        button.setAttribute("aria-current", String(button.dataset.project === project.id));
+      });
+      document.querySelectorAll(".nav-button").forEach((button) => button.removeAttribute("aria-current"));
+      title.textContent = project.name;
+      description.textContent = project.description;
+      pathProject.textContent = project.id;
+      document.getElementById("repo-link").href = repoUrl(project);
+      document.getElementById("download-link").href = zipUrl(project);
+      document.getElementById("preview-repo-button").href = repoUrl(project);
+      document.getElementById("open-external").href = project.preview || repoUrl(project);
+      document.getElementById("open-external").textContent = project.preview ? "새 탭에서 열기 ↗" : "저장소 열기 ↗";
+
+      const canPreview = Boolean(project.preview);
+      statusBadge.classList.toggle("source", !canPreview);
+      statusLabel.textContent = canPreview ? "LIVE PREVIEW" : "SOURCE VIEW";
+      previewState.textContent = canPreview ? "LIVE" : "NO WEB BUILD";
+      previewUrl.textContent = canPreview ? project.preview : `source://${project.id}`;
+      previewMessage.textContent = `${project.summary} 아래에서 저장소 README를 확인하거나 소스 ZIP을 내려받을 수 있습니다.`;
+      previewEmpty.hidden = canPreview;
+      previewFrame.hidden = !canPreview;
+      if (canPreview && previewFrame.src !== project.preview) previewFrame.src = project.preview;
+      if (!canPreview) previewFrame.removeAttribute("src");
+      if (activeView === "readme") loadReadme(project);
+      if (log) addLog(`opened ${project.id} — ${project.name}`, "info");
+    }
+
+    projects.forEach((project) => {
+      const button = document.createElement("button");
+      button.className = "project-button";
+      button.type = "button";
+      button.dataset.project = project.id;
+      button.setAttribute("aria-current", "false");
+      const glyph = document.createElement("span");
+      glyph.className = "project-glyph";
+      glyph.textContent = project.glyph;
+      const label = document.createElement("span");
+      label.className = "project-label";
+      label.textContent = project.name;
+      button.append(glyph, label);
+      button.addEventListener("click", () => {
+        selectProject(project);
+        setView("preview");
+      });
+      projectList.append(button);
+    });
+
+    document.querySelectorAll(".tab").forEach((tab) => {
+      tab.addEventListener("click", () => setView(tab.dataset.view));
+    });
+
+    document.querySelectorAll("[data-open-view]").forEach((button) => {
+      button.addEventListener("click", () => {
+        document.querySelectorAll(".nav-button").forEach((item) => item.removeAttribute("aria-current"));
+        button.setAttribute("aria-current", "page");
+        setView(button.dataset.openView);
       });
     });
 
+    document.getElementById("reload-preview").addEventListener("click", () => {
+      if (activeProject.preview) {
+        previewFrame.src = activeProject.preview;
+        addLog(`reload ${activeProject.id}`, "info");
+      } else {
+        addLog(`${activeProject.id} has no browser build; open README or source.`, "error");
+      }
+    });
+
+    function runCommand(raw) {
+      const input = raw.trim();
+      if (!input) return;
+      addLog(`❯ ${input}`, "prompt");
+      const [command, ...args] = input.split(/\s+/);
+      const argument = args.join(" ").toLowerCase();
+      if (command === "help") {
+        addLog("help | list | open <id> | preview | readme | api | survey | source | download | clear", "info");
+      } else if (command === "list") {
+        projects.forEach((project) => addLog(`${project.id.padEnd(8)} ${project.name}${project.preview ? "  [preview]" : "  [source]"}`));
+      } else if (command === "open") {
+        const match = projects.find((project) => project.id === argument || project.name.toLowerCase().includes(argument));
+        if (match) {
+          selectProject(match, false);
+          setView("preview");
+          addLog(`opened ${match.id}`, "info");
+        } else {
+          addLog("프로젝트를 찾지 못했습니다. list 명령으로 ID를 확인하세요.", "error");
+        }
+      } else if (command === "preview") {
+        setView("preview");
+        addLog(`preview ${activeProject.id}`, "info");
+      } else if (command === "readme") {
+        setView("readme");
+        addLog(`readme ${activeProject.id}`, "info");
+      } else if (command === "api" || command === "survey") {
+        setView(command);
+        addLog(`view ${command}`, "info");
+      } else if (command === "source") {
+        window.open(repoUrl(activeProject), "_blank", "noopener,noreferrer");
+        addLog(`open ${activeProject.repo}`, "info");
+      } else if (command === "download") {
+        const link = document.createElement("a");
+        link.href = zipUrl(activeProject);
+        link.click();
+        addLog(`download ${activeProject.repo}.zip`, "info");
+      } else if (command === "clear") {
+        terminalLog.replaceChildren();
+      } else {
+        addLog(`알 수 없는 명령: ${command}. help를 입력하세요.`, "error");
+      }
+    }
+
+    document.getElementById("command-form").addEventListener("submit", (event) => {
+      event.preventDefault();
+      const input = document.getElementById("command-input");
+      runCommand(input.value);
+      input.value = "";
+    });
+
+    document.getElementById("clear-terminal").addEventListener("click", () => terminalLog.replaceChildren());
+
+    const responseKey = "coding-project-survey-responses-v1";
+    const surveyStatus = document.getElementById("survey-status");
     function getResponses() {
       const saved = localStorage.getItem(responseKey);
       if (!saved) return [];
-      const parsed = JSON.parse(saved);
-      if (!Array.isArray(parsed)) throw new Error("저장된 응답 형식이 올바르지 않습니다.");
-      return parsed;
+      const responses = JSON.parse(saved);
+      if (!Array.isArray(responses)) throw new Error("저장된 응답 형식이 올바르지 않습니다.");
+      return responses;
     }
 
     document.getElementById("survey-form").addEventListener("submit", (event) => {
       event.preventDefault();
-      const form = event.currentTarget;
-      const fields = new FormData(form);
+      const fields = new FormData(event.currentTarget);
       try {
         const responses = getResponses();
         responses.push({
@@ -478,41 +523,43 @@
           wish: fields.get("wish").trim()
         });
         localStorage.setItem(responseKey, JSON.stringify(responses));
-        form.reset();
-        status.textContent = `이 브라우저에 응답 ${responses.length}개를 저장했습니다.`;
+        event.currentTarget.reset();
+        surveyStatus.textContent = `이 브라우저에 응답 ${responses.length}개를 저장했습니다.`;
       } catch (error) {
-        status.textContent = `응답을 저장하지 못했습니다: ${error.message}`;
+        surveyStatus.textContent = `저장 실패: ${error.message}`;
       }
     });
 
     document.getElementById("export-responses").addEventListener("click", () => {
       try {
         const responses = getResponses();
-        if (responses.length === 0) {
-          status.textContent = "내려받을 응답이 없습니다.";
+        if (!responses.length) {
+          surveyStatus.textContent = "내려받을 응답이 없습니다.";
           return;
         }
         const file = new Blob([JSON.stringify(responses, null, 2)], { type: "application/json" });
         const url = URL.createObjectURL(file);
         const link = document.createElement("a");
         link.href = url;
-        link.download = "coding-project-survey.json";
+        link.download = "coding-survey.json";
         link.click();
         URL.revokeObjectURL(url);
-        status.textContent = `응답 ${responses.length}개를 JSON 파일로 내보냈습니다.`;
+        surveyStatus.textContent = `${responses.length}개 응답을 JSON으로 내려받았습니다.`;
       } catch (error) {
-        status.textContent = `응답을 내보내지 못했습니다: ${error.message}`;
+        surveyStatus.textContent = `내보내기 실패: ${error.message}`;
       }
     });
 
     document.getElementById("clear-responses").addEventListener("click", () => {
       try {
         localStorage.removeItem(responseKey);
-        status.textContent = "이 브라우저에 저장된 설문 응답을 삭제했습니다.";
+        surveyStatus.textContent = "이 브라우저의 응답을 삭제했습니다.";
       } catch (error) {
-        status.textContent = `응답을 삭제하지 못했습니다: ${error.message}`;
+        surveyStatus.textContent = `삭제 실패: ${error.message}`;
       }
     });
+
+    selectProject(projects[0], false);
   </script>
 </body>
 </html>

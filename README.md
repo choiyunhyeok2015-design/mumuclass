@@ -9,7 +9,7 @@
 
 ## 배포
 
-`main` 브랜치에 push하면 `.github/workflows/pages.yml`이 사이트를 GitHub Pages에 배포합니다. 저장소의 **Settings → Pages → Build and deployment → Source**를 **GitHub Actions**로 설정하세요. 기본 사이트는 Pages에서 제공하고, 사용자 도메인은 DNS에 GitHub Pages 레코드를 별도로 연결해야 합니다.
+GitHub Pages는 `main` 브랜치의 루트 디렉터리를 게시하도록 설정되어 있습니다. 저장소의 **Settings → Pages → Build and deployment → Source**에서 **Deploy from a branch**, `main`, `/(root)`을 선택하면 push할 때 자동 배포됩니다. 사용자 도메인은 연결하지 않습니다.
 
 ## 포함된 프로젝트와 다운로드
 
