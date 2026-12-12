@@ -4,7 +4,7 @@
 
 ## 공개 주소
 
-- GitHub Pages: https://choiyunhyeok2015-design.github.io/coding-project-hub/
+- GitHub Pages는 공개 저장소의 `main` 브랜치에서 빌드합니다. 주소는 저장소 이름에 따라 정해집니다.
 - 사용자 도메인은 연결하지 않습니다.
 
 ## 배포
